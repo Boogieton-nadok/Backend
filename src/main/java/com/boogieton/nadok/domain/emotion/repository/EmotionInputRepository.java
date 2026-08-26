@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface EmotionInputRepository extends JpaRepository<EmotionInput, Long> {
 
+    void deleteByUser_UserId(Long userId);
+
     @Query("SELECT e.emotionTag " +
             "FROM EmotionInput e " +
             "WHERE e.user.userId = :userId " +

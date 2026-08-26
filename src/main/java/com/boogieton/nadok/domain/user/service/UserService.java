@@ -5,6 +5,8 @@ import com.boogieton.nadok.domain.user.dto.UserDto.*;
 import com.boogieton.nadok.domain.user.entity.User;
 import com.boogieton.nadok.domain.user.exception.UserResponseCode;
 import com.boogieton.nadok.domain.user.repository.UserRepository;
+import com.boogieton.nadok.domain.emotion.repository.EmotionInputRepository;
+import com.boogieton.nadok.domain.emotion.repository.EmotionResultRepository;
 import com.boogieton.nadok.global.exception.BaseException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,8 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmotionInputRepository emotionInputRepository;
+    private final EmotionResultRepository emotionResultRepository;
     @Value("${file.upload-dir}")
     private String uploadDir;
 
@@ -93,6 +97,9 @@ public class UserService {
     public void deleteUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BaseException(UserResponseCode.USER_NOT_FOUND));
+        // 감정 분석 기록은 User와 cascade 관계가 없어 먼저 제거해야 FK 위반 없이 탈퇴 가능
+        emotionResultRepository.deleteByEmotionInput_User_UserId(userId);
+        emotionInputRepository.deleteByUser_UserId(userId);
         userRepository.delete(user);
     }
 
@@ -106,9 +113,16 @@ public class UserService {
                 throw new BaseException(UserResponseCode.NICKNAME_DUPLICATION);
             }
         }
+        String encodedPassword = null;
+        if (updateReq.getPassword() != null && !updateReq.getPassword().isBlank()) {
+            if (updateReq.getPassword().length() < 6 || updateReq.getPassword().length() > 8) {
+                throw new BaseException(UserResponseCode.PASSWORD_TYPE_ERROR);
+            }
+            encodedPassword = passwordEncoder.encode(updateReq.getPassword());
+        }
         user.updateProfile(
                 updateReq.getNickname(),
-                updateReq.getPassword(),
+                encodedPassword,
                 updateReq.getGender(),
                 updateReq.getBirthday()
         );
@@ -135,8 +149,13 @@ public class UserService {
         }
 
         // 4. 파일명 중복 방지를 위해 UUID 생성 및 확장자 추출
+        String contentType = profileImg.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new BaseException(UserResponseCode.INVALID_FILE);
+        }
         String originalFilename = profileImg.getOriginalFilename();
-        String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+        int dotIndex = originalFilename == null ? -1 : originalFilename.lastIndexOf(".");
+        String extension = dotIndex >= 0 ? originalFilename.substring(dotIndex) : "";
         String savedFilename = UUID.randomUUID().toString() + extension;
 
         Path destinationPath = Paths.get(uploadDir, savedFilename);
@@ -164,7 +183,7 @@ public class UserService {
     public CheckAvailableRes checkEmail(String email) {
         User user = userRepository.findByEmail(email);
         if (user != null) {
-            throw new BaseException(UserResponseCode.NICKNAME_DUPLICATION);
+            throw new BaseException(UserResponseCode.EMAIL_DUPLICATION);
         }
         return new CheckAvailableRes(true);
     }
