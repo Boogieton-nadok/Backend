@@ -12,6 +12,8 @@ public class EmotionResultRes {
     private Long resultId;
     private CharacterInfo character;
     private LocalDateTime createdAt;
+    /** true면 AI 분석 실패로 무작위 캐릭터가 선택된 결과 */
+    private Boolean fallback;
 
     @Getter
     @Builder

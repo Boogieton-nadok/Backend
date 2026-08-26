@@ -57,6 +57,7 @@ public class EmotionService {
         List<Character> characters = characterRepository.findAll();
 
         Long characterId;
+        boolean fallback = false;
         try {
             characterId = geminiApiService.analyzeEmotion(
                     request.getInputText(),
@@ -65,11 +66,12 @@ public class EmotionService {
                     characters
             );
         } catch (Exception e) {
-            log.warn("Gemini API 실패, 랜덤 캐릭터 반환: {}", e.getMessage());
+            log.warn("Gemini API 실패, 랜덤 캐릭터 반환 (fallback): {}", e.getMessage());
             characterId = characters.get(new Random().nextInt(characters.size())).getCharacterId();
+            fallback = true;
         }
 
-        log.info("Gemini 선택 캐릭터 ID: {}", characterId);
+        log.info("Gemini 선택 캐릭터 ID: {} (fallback={})", characterId, fallback);
 
         Character character = characterRepository.findById(characterId)
                 .orElseThrow(() -> new BaseException(EmotionResponseCode.CHARACTER_NOT_FOUND));
@@ -85,6 +87,7 @@ public class EmotionService {
                 .resultId(emotionResult.getResultId())
                 .character(toCharacterInfo(character))
                 .createdAt(emotionInput.getCreatedAt())
+                .fallback(fallback)
                 .build();
     }
 
