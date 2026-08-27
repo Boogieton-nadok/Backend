@@ -21,7 +21,9 @@ curl -fsSL https://raw.githubusercontent.com/Boogieton-nadok/Backend/main/deploy
 sudo bash setup-vm.sh
 ```
 
-스크립트가 하는 일: Java 21 + MySQL 설치, DB `nadok` 과 계정 생성, `/opt/nadok` 디렉터리와 업로드 폴더 생성, systemd 서비스 등록.
+스크립트가 하는 일: 스왑 2GB 생성, Java 21 + MySQL 설치(저메모리 설정), DB `nadok` 과 계정 생성, `/opt/nadok` 디렉터리와 업로드 폴더 생성, systemd 서비스 등록(JVM 힙 320MB).
+
+> e2-micro 는 RAM 이 1GB 라 스왑과 메모리 제한 없이 띄우면 MySQL 과 Java 가 메모리를 다투다 VM 전체가 멈춥니다. 스크립트가 이를 자동으로 처리합니다.
 실행 중 **DB 비밀번호**를 물어보며, 완료 후 `/opt/nadok/nadok.env` 를 열어 API 키를 채워야 합니다.
 
 ```bash
@@ -37,6 +39,9 @@ bash deploy/deploy.sh <VM_NAME> <ZONE>
 ```
 
 `./gradlew bootJar` → jar 를 VM 으로 복사 → 서비스 재시작 → `/actuator/health` 확인까지 자동으로 수행합니다.
+첫 기동은 스키마 생성 때문에 약 5분, 이후 재시작은 약 1.5분 걸립니다.
+
+> Windows 에서 gcloud 가 `Cloud SDK` 경로의 공백 때문에 실패하면 PowerShell 에서 `$env:Path = "$env:LOCALAPPDATA\Google\Cloud SDK\google-cloud-sdkin;$env:Path"` 를 먼저 실행하세요.
 
 ## 3. 프론트(Vercel) 연결
 

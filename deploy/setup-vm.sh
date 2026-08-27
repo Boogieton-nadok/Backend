@@ -16,8 +16,26 @@ echo "==> 패키지 설치"
 apt-get update -q
 DEBIAN_FRONTEND=noninteractive apt-get install -y -q openjdk-21-jre-headless mysql-server curl
 
+echo "==> 스왑 2GB (e2-micro 1GB RAM 보완)"
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+echo "==> MySQL 저메모리 설정"
+cat > /etc/mysql/mysql.conf.d/zz-lowmem.cnf <<'CNF'
+[mysqld]
+performance_schema = OFF
+innodb_buffer_pool_size = 64M
+innodb_log_buffer_size = 4M
+key_buffer_size = 4M
+tmp_table_size = 8M
+max_heap_table_size = 8M
+max_connections = 30
+CNF
+
 echo "==> MySQL 데이터베이스/계정 생성"
-systemctl enable --now mysql
+systemctl enable mysql && systemctl restart mysql
 mysql <<SQL
 CREATE DATABASE IF NOT EXISTS ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
@@ -59,7 +77,7 @@ Requires=mysql.service
 User=nadok
 WorkingDirectory=/opt/nadok
 EnvironmentFile=/opt/nadok/nadok.env
-ExecStart=/usr/bin/java -Xms128m -Xmx512m -jar /opt/nadok/app.jar
+ExecStart=/usr/bin/java -Xms64m -Xmx320m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Xss512k -jar /opt/nadok/app.jar
 Restart=always
 RestartSec=10
 SuccessExitStatus=143
