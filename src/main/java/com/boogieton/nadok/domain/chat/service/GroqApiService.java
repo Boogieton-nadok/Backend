@@ -22,6 +22,9 @@ public class GroqApiService {
     @Value("${groq.api.key}")
     private String apiKey;
 
+    @Value("${groq.model}")
+    private String model;
+
     private static final String GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
     private static final int DEFAULT_MAX_RESPONSE_LENGTH = 350;
@@ -51,7 +54,7 @@ public class GroqApiService {
         }
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", "llama-3.3-70b-versatile");
+        body.put("model", model);
         body.put("messages", messages);
 
         // 응답 길이와 창의성 조절
