@@ -76,9 +76,7 @@ public class ChatService {
 
         List<ChatRoom> rooms = chatRoomRepository.findByUser_UserIdOrderByUpdatedAtDesc(userId);
 
-        if (rooms.isEmpty()) {
-            throw new BaseException(ChatResponseCode.SEARCH_RESULT_NOT_FOUND);
-        }
+        // 채팅방이 없는 것은 오류가 아니므로 빈 목록 반환
         return rooms.stream()
                 .sorted(Comparator.comparing(this::getRoomActivityAt).reversed())
                 .map(room -> RoomListRes.builder()

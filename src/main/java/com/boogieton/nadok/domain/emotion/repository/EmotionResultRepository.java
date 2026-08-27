@@ -10,6 +10,8 @@ import java.util.List;
 
 public interface EmotionResultRepository extends JpaRepository<EmotionResult, Long> {
 
+    void deleteByEmotionInput_User_UserId(Long userId);
+
     @Query("SELECT DISTINCT r.character " +
             "FROM EmotionResult r " +
             "WHERE r.emotionInput.user.userId = :userId " +
