@@ -33,7 +33,7 @@ public class BookService {
     @Value("${aladin.api.key}")
     private String aladinApiKey;
 
-    private static final String ALADIN_SEARCH_URL = "http://www.aladin.co.kr/ttb/api/ItemSearch.aspx";
+    private static final String ALADIN_SEARCH_URL = "https://www.aladin.co.kr/ttb/api/ItemSearch.aspx";
 
     public List<BookSearchRes> searchBooks(String keyword) {
         try {
